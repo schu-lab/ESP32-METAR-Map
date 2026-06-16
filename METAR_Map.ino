@@ -1,9 +1,10 @@
-// Project: LA/OC METAR Map
+// Project: METAR Map (LA/OC + San Diego)
 // Author: Simon C.
-// Date: 2025-11-30
+// Date: 2026-06-16
 //
-// Sketch layout:
-//   METAR_Map_LA.ino  -- setup/loop, serial commands, shared state (this file)
+// Sketch layout (the main file is capitalized so it sorts first when
+// PlatformIO concatenates the .ino files -- it holds the shared globals):
+//   METAR_Map.ino     -- setup/loop, serial commands, shared state (this file)
 //   config.h          -- user settings (airports, pins, timing, timezone)+
 //   arduino_secrets.h -- WiFi credentials (git-ignored)
 //   network.ino       -- WiFi connection + METAR fetch/parse
@@ -43,6 +44,7 @@ Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, OLED_RESET);
 bool ledStatus = true;
 int loopCount = -1;
 bool forceRefresh = false;  // set by the 'refresh' command to break the delay loop
+bool mappingMode = false;   // true while 'led'/'next'/'prev' hold a single LED (pauses OLED cycling)
 
 struct AirportData {
     String station;
@@ -69,6 +71,7 @@ void setup() {
     Serial.begin(115200);
     Serial.println("\n\n=== ESP8266 METAR Map Starting ===");
     Serial.printf("Version: %s\n", VERSION);
+    Serial.printf("Map: %s\n", MAP_NAME);
 
     for (int i = 0; i < NUM_AIRPORTS; i++) {
         airportData[i].hasData = false;
@@ -184,8 +187,8 @@ void delayWithSerialCheck(unsigned long ms) {
             return;
         }
 
-        // Cycle the OLED to the next airport on an interval
-        if (millis() - lastDisplayChange >= DISPLAY_CYCLE_TIME) {
+        // Cycle the OLED to the next airport on an interval (paused during LED mapping)
+        if (!mappingMode && millis() - lastDisplayChange >= DISPLAY_CYCLE_TIME) {
             cycleDisplay();
             lastDisplayChange = millis();
         }
@@ -204,6 +207,12 @@ void handleSerialCommand(const String& cmd) {
     // Convert command to lowercase for case-insensitive matching
     String cmdLower = cmd;
     cmdLower.toLowerCase();
+
+    // Tracks the current LED for the 'led <n>' / 'next' / 'prev' mapping commands
+    static int idIndex = -1;
+
+    // Any command exits LED-mapping mode; led/next/prev re-enter it via identifyLed().
+    mappingMode = false;
 
     if (cmdLower == "testled" || cmdLower == "test") {
         display.clearDisplay();
@@ -258,6 +267,23 @@ void handleSerialCommand(const String& cmd) {
         display.println("All LEDs OFF");
         display.display();
     }
+    else if (cmdLower.startsWith("led ")) {
+        int n = cmd.substring(4).toInt();
+        if (n >= 0 && n < NUM_AIRPORTS) {
+            idIndex = n;
+            identifyLed(idIndex);
+        } else {
+            Serial.printf("LED index out of range (valid: 0-%d)\n", NUM_AIRPORTS - 1);
+        }
+    }
+    else if (cmdLower == "next") {
+        if (idIndex < NUM_AIRPORTS - 1) idIndex++;
+        identifyLed(idIndex);
+    }
+    else if (cmdLower == "prev" || cmdLower == "back") {
+        idIndex = (idIndex > 0) ? idIndex - 1 : 0;
+        identifyLed(idIndex);
+    }
     else if (cmdLower == "refresh" || cmdLower == "update") {
         Serial.println("Forcing weather update...");
         display.clearDisplay();
@@ -301,7 +327,7 @@ void handleSerialCommand(const String& cmd) {
         Serial.println("\n=== VERSION INFO ===");
         Serial.println("Author: Simon C.");
         Serial.printf("Version: %s\n", VERSION);
-        Serial.println("Date: 11-30-2025");
+        Serial.println("Date: 06-16-2026");
         Serial.println("====================\n");
 
         // Display on OLED
@@ -313,7 +339,7 @@ void handleSerialCommand(const String& cmd) {
         display.println("Author: Simon C.");
         display.print("Version: ");
         display.println(VERSION);
-        display.println("Date: 11-30-2025");
+        display.println("Date: 06-16-2026");
         display.display();
     }
     else if (cmdLower == "help") {
@@ -323,6 +349,9 @@ void handleSerialCommand(const String& cmd) {
         Serial.println("  green    - All LEDs green");
         Serial.println("  blue     - All LEDs blue");
         Serial.println("  off      - All LEDs off");
+        Serial.println("  led <n>  - Light only LED n (map LED -> airport)");
+        Serial.println("  next     - Light the next LED");
+        Serial.println("  prev     - Light the previous LED");
         Serial.println("  refresh  - Force weather update");
         Serial.println("  status   - Show system status");
         Serial.println("  version  - Show version info");
@@ -335,14 +364,13 @@ void handleSerialCommand(const String& cmd) {
         display.setTextColor(WHITE);
         display.setCursor(0, 0);
         display.println("=== COMMANDS ===");
-        display.println("testLED  red");
-        display.println("green    blue");
-        display.println("off      refresh");
-        display.println("status   version");
-        display.println("help");
+        display.println("testLED red green");
+        display.println("blue off refresh");
+        display.println("status version help");
+        display.println("led<n> next prev");
         display.println("");
-        display.println("See serial console");
-        display.println("for full details");
+        display.println("Full details on");
+        display.println("serial console");
         display.display();
     }
     else {

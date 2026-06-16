@@ -11,6 +11,32 @@ void showLEDs() {
     }
 }
 
+// Mapping aid: light a single LED white (all others off) so you can see which
+// physical airport position it lights up. Used by the 'led'/'next'/'prev'
+// serial commands to rebuild the airports[] order for a new map.
+void identifyLed(int n) {
+    if (n < 0 || n >= NUM_AIRPORTS) {
+        Serial.printf("LED index out of range (valid: 0-%d)\n", NUM_AIRPORTS - 1);
+        return;
+    }
+    mappingMode = true;  // hold this LED + its OLED label until the next command/update
+    fill_solid(leds, NUM_AIRPORTS, CRGB::Black);
+    leds[n] = CRGB::White;
+    showLEDs();
+    Serial.printf("LED %d is ON (all others off) -- note which airport lights up.\n", n);
+
+    display.clearDisplay();
+    display.setTextColor(WHITE);
+    display.setTextSize(3);
+    display.setCursor(0, 4);
+    display.printf("LED %d", n);
+    display.setTextSize(1);
+    display.setCursor(0, 44);
+    display.println("Which airport is");
+    display.println("lit on the map?");
+    display.display();
+}
+
 // Map a flight category (plus wind) to an LED color.
 CRGB getCategoryColor(const String& category, int windSpeed, int windGust) {
     if (category == "LIFR") return CRGB::Magenta;

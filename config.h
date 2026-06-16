@@ -1,20 +1,31 @@
 // ============================================================================
-// config.h -- user-tunable settings for the LA/OC METAR Map.
+// config.h -- shared settings + map selector.
 //
-// Everything you'd normally tweak lives here. WiFi credentials are kept
-// separately in arduino_secrets.h (git-ignored).
+// Which map gets built is chosen by the PlatformIO environment you upload with
+// (see platformio.ini):  env "lax" -> Los Angeles,  env "san" -> San Diego.
+// Per-map airport lists live in airports_lax.h / airports_san.h.
+// WiFi credentials are separate, in arduino_secrets.h (git-ignored).
 // ============================================================================
 #ifndef CONFIG_H
 #define CONFIG_H
 
+// ---- Map selection (set via -D MAP_LAX / -D MAP_SAN in platformio.ini) ----
+// Each header defines MAP_NAME, NUM_AIRPORTS, and the airports[] list.
+#if defined(MAP_SAN)
+  #include "airports_san.h"
+#elif defined(MAP_LAX)
+  #include "airports_lax.h"
+#else
+  #error "No map selected. Build with PlatformIO env 'lax' or 'san' (see platformio.ini)."
+#endif
+
 // ---- Firmware ----
-const char* VERSION = "2.0.0";
+const char* VERSION = "2.1.0";
 
 // ---- Timezone (used for the local observation time shown on the OLED) ----
 const int TIMEZONE_OFFSET_HOURS = -8;  // PST = UTC-8; use -7 for PDT
 
 // ---- LED strip ----
-#define NUM_AIRPORTS    27
 #define DATA_PIN        15      // GPIO15 (D8 on NodeMCU)
 #define LED_TYPE        WS2812B
 #define COLOR_ORDER     GRB
@@ -38,39 +49,5 @@ const int TIMEZONE_OFFSET_HOURS = -8;  // PST = UTC-8; use -7 for PDT
 #define SCREEN_HEIGHT   64
 #define OLED_RESET      -1
 #define SCREEN_ADDRESS  0x3D    // try 0x3C if your display stays blank
-
-// ---- Airport list ----
-// One entry per LED, in physical order on your map. The six pseudo-entries
-// (NULL + legend keys) drive the legend LEDs; the ICAO codes drive the rest.
-// If you change this list, keep NUM_AIRPORTS above in sync with its length.
-const char* airports[] = {
-    "NULL",   // 0
-    "LIFR",   // 1
-    "IFR",    // 2
-    "MVFR",   // 3
-    "WVFR",   // 4
-    "VFR",    // 5
-    "KAVX",   // 6
-    "KTOA",   // 7
-    "KLGB",   // 8
-    "KSLI",   // 9
-    "KSNA",   // 10
-    "KFUL",   // 11
-    "KHHR",   // 12
-    "KLAX",   // 13
-    "KSMO",   // 14
-    "KVNY",   // 15
-    "KWHP",   // 16
-    "KBUR",   // 17
-    "KEMT",   // 18
-    "KPOC",   // 19
-    "KCCB",   // 20
-    "KONT",   // 21
-    "KCNO",   // 22
-    "KAJO",   // 23
-    "KRAL",   // 24
-    "KNFG",   // 25
-    "KOKB",   // 26
-};
 
 #endif  // CONFIG_H

@@ -7,7 +7,8 @@ void displayIntro() {
     display.setTextSize(1);
     display.setTextColor(WHITE);
     display.setCursor(0, 10);
-    display.println("Simon's Los Angeles");
+    display.print("Simon's ");
+    display.println(MAP_NAME);
     display.println("VFR Sectional Map");
     display.println("");
     display.print("Version: ");
@@ -24,7 +25,9 @@ void displayAirport(int idx) {
 
     display.setTextColor(BLACK, WHITE);
     display.setCursor(0, 0);
-    display.println("LA/OC METAR MAP      ");
+    String title = String(MAP_NAME) + " METAR";
+    while (title.length() < 21) title += " ";  // pad so the inverted title bar spans the row
+    display.println(title);
 
     display.setTextColor(WHITE, BLACK);
     display.print("Airport: ");

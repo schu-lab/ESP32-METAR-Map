@@ -80,6 +80,7 @@ bool isLegendEntry(const char* code) {
 
 // Fetch METARs, color the LEDs, and cache per-airport data for the OLED.
 bool getMetars() {
+    mappingMode = false;  // a weather refresh ends any LED-mapping session
     lightningLeds.clear();
     bool gotData[NUM_AIRPORTS] = {false};
 

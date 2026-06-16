@@ -29,6 +29,13 @@ Libraries (install via the Arduino Library Manager):
 3. Adafruit SSD1306
 4. ArduinoJson (v7+)
 
+Maps:
+This sketch builds two maps from one codebase, chosen by PlatformIO environment:
+- `lax` = Los Angeles / Orange County
+- `san` = San Diego
+
+In the PlatformIO panel, expand the environment for the board you're flashing and use its Upload (e.g. `san` -> Upload for the San Diego map). Airport lists live in `airports_lax.h` and `airports_san.h`.
+
 Legend:
 1.  Green = Normal Ceeling and Visibility
 2.  Yellow = Really Windy - Set to > 20 knots if it's a good time to fly a drone
