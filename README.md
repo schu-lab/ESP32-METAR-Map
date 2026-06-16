@@ -18,6 +18,17 @@ Hardware:
 4. 12" * 12" Shadowbox
 5. 5.0V, 2.4 USB Power Supply
 
+Setup:
+1. Copy `arduino_secrets.h.example` to `arduino_secrets.h` (same folder as the `.ino`).
+2. Edit `arduino_secrets.h` and set your WiFi name and password.
+3. Flash the sketch. `arduino_secrets.h` is git-ignored, so your credentials stay on your machine -- they are never committed and survive `git pull`.
+
+Libraries (install via the Arduino Library Manager):
+1. FastLED
+2. Adafruit GFX
+3. Adafruit SSD1306
+4. ArduinoJson (v7+)
+
 Legend:
 1.  Green = Normal Ceeling and Visibility
 2.  Yellow = Really Windy - Set to > 20 knots if it's a good time to fly a drone
